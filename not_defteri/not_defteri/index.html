@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Not Defteri</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #fce4ec 0%, #f8bbd0 50%, #f48fb1 100%);
+            min-height: 100vh;
+            padding: 20px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .app-container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: #880e4f;
+            margin-bottom: 30px;
+            padding: 20px;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .add-note-container {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(244, 143, 177, 0.3);
+            margin-bottom: 25px;
+        }
+
+        .note-input {
+            width: 100%;
+            border: 2px solid #f8bbd0;
+            border-radius: 15px;
+            padding: 15px;
+            font-size: 16px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 120px;
+            margin-bottom: 15px;
+            transition: border-color 0.3s;
+        }
+
+        .note-input:focus {
+            outline: none;
+            border-color: #ec407a;
+        }
+
+        .add-btn {
+            background: linear-gradient(135deg, #ec407a 0%, #e91e63 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            width: 100%;
+            box-shadow: 0 8px 20px rgba(236, 64, 122, 0.4);
+            transition: transform 0.2s, box-shadow 0.2s;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        .add-btn:active {
+            transform: scale(0.97);
+            box-shadow: 0 4px 10px rgba(236, 64, 122, 0.4);
+        }
+
+        .add-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 30px rgba(236, 64, 122, 0.5);
+        }
+
+        .notes-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .note-item {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(244, 143, 177, 0.2);
+            position: relative;
+            animation: slideIn 0.3s ease;
+            border-left: 5px solid #ec407a;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .note-text {
+            color: #333;
+            font-size: 16px;
+            line-height: 1.6;
+            margin-bottom: 15px;
+            word-wrap: break-word;
+            white-space: pre-wrap;
+        }
+
+        .note-date {
+            color: #c2185b;
+            font-size: 12px;
+            margin-bottom: 10px;
+            opacity: 0.7;
+        }
+
+        .delete-btn {
+            background: #fce4ec;
+            color: #c2185b;
+            border: 2px solid #f8bbd0;
+            padding: 8px 20px;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        .delete-btn:active {
+            transform: scale(0.95);
+            background: #f8bbd0;
+        }
+
+        .delete-btn:hover {
+            background: #f8bbd0;
+            border-color: #ec407a;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #880e4f;
+            font-size: 18px;
+            opacity: 0.6;
+        }
+
+        @media (max-width: 480px) {
+            .header h1 {
+                font-size: 26px;
+            }
+
+            .add-note-container {
+                padding: 20px;
+            }
+
+            .note-input {
+                font-size: 15px;
+                min-height: 100px;
+            }
+
+            .add-btn {
+                padding: 14px 25px;
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        function App() {
+            const [notMetni, setNotMetni] = useState('');
+            const [notlar, setNotlar] = useState([]);
+
+            // LocalStorage'dan notları yükle
+            useEffect(() => {
+                const kayitliNotlar = localStorage.getItem('notlar');
+                if (kayitliNotlar) {
+                    setNotlar(JSON.parse(kayitliNotlar));
+                }
+            }, []);
+
+            // Notlar değiştiğinde localStorage'a kaydet
+            useEffect(() => {
+                localStorage.setItem('notlar', JSON.stringify(notlar));
+            }, [notlar]);
+
+            function notEkle() {
+                if (notMetni.trim() === '') return;
+
+                const yeniNot = {
+                    id: Date.now(),
+                    metin: notMetni.trim(),
+                    tarih: new Date().toLocaleString('tr-TR', {
+                        day: '2-digit',
+                        month: '2-digit',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    })
+                };
+
+                setNotlar([yeniNot, ...notlar]);
+                setNotMetni('');
+            }
+
+            function notSil(id) {
+                setNotlar(notlar.filter(not => not.id !== id));
+            }
+
+            function handleKeyPress(e) {
+                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                    notEkle();
+                }
+            }
+
+            return (
+                <div className="app-container">
+                    <div className="header">
+                        <h1>📝 Not Defteri</h1>
+                    </div>
+
+                    <div className="add-note-container">
+                        <textarea
+                            className="note-input"
+                            placeholder="Notunuzu buraya yazın..."
+                            value={notMetni}
+                            onChange={(e) => setNotMetni(e.target.value)}
+                            onKeyDown={handleKeyPress}
+                        />
+                        <button className="add-btn" onClick={notEkle}>
+                            ➕ Not Ekle
+                        </button>
+                    </div>
+
+                    <div className="notes-list">
+                        {notlar.length === 0 ? (
+                            <div className="empty-state">
+                                Henüz notunuz yok. İlk notunuzu ekleyin! ✨
+                            </div>
+                        ) : (
+                            notlar.map(not => (
+                                <div key={not.id} className="note-item">
+                                    <div className="note-date">📅 {not.tarih}</div>
+                                    <div className="note-text">{not.metin}</div>
+                                    <button 
+                                        className="delete-btn"
+                                        onClick={() => notSil(not.id)}
+                                    >
+                                        🗑️ Sil
+                                    </button>
+                                </div>
+                            ))
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
